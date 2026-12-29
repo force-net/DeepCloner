@@ -64,6 +64,14 @@ internal static class DeepClonerSafeTypes
             return true;
         }
 
+        // Type.FullName can be null for certain types
+        if (type.FullName == null)
+        {
+            // return true because they should not clone
+            KnownTypes.TryAdd(type, true);
+            return true;
+        }
+
 #if OLDFRAMEWORK
         // do not do anything with remoting. it is very dangerous to clone, bcs it relate to deep core of framework
         if (type.FullName.StartsWith("System.Runtime.Remoting.")
