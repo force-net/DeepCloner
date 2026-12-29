@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net462;net6.0;net7.0;net8.0</TargetFrameworks>
+    <TargetFrameworks>net462;net10.0;net11.0</TargetFrameworks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <LangVersion>12</LangVersion>
+    <LangVersion>14</LangVersion>
     
     <Deterministic>true</Deterministic>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
@@ -16,16 +16,16 @@
   </PropertyGroup>
   
   <PropertyGroup>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
 
     <Title>DeepCloner.Core</Title>
     <Description>A library for cloning objects, ported from DeepCloner.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     
     <Authors>Adrian Mos</Authors>
-    <Company />
+    <Company>Mos A Adrian PFA</Company>
     <Product>IX Libraries</Product>
-    <Copyright>Adrian Mos, 2024</Copyright>
+    <Copyright>Adrian Mos, 2024-2026</Copyright>
     <PackageProjectUrl>https://github.com/adimosh/IX.Libraries/</PackageProjectUrl>
     <NeutralLanguage>en</NeutralLanguage>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
@@ -36,7 +36,7 @@
   </PropertyGroup>
   
   <ItemGroup>
-    <PackageReference Include="JetBrains.Annotations" Version="2023.3.0">
+    <PackageReference Include="JetBrains.Annotations" Version="2026.2.0">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>

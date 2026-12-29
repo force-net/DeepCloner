@@ -10,22 +10,13 @@ public class ClrExpectionSpec
     {
         public SomeCollection2 SomeCollectionProperty { get; set; }
 
-        public ItemToBeCloned2()
-        {
-            SomeCollectionProperty = new SomeCollection2();
-        }
+        public ItemToBeCloned2() => SomeCollectionProperty = new SomeCollection2();
 
-        protected override IValidator GetValidator()
-        {
-            return new FVInventoryValidator();
-        }
+        protected override IValidator GetValidator() => new FVInventoryValidator();
 
         private class FVInventoryValidator : AbstractValidator<ItemToBeCloned2>
         {
-            public FVInventoryValidator()
-            {
-                RuleFor(x => x.SomeCollectionProperty).SetValidator(new SomeCollection2.SomeCollectionValidator2());
-            }
+            public FVInventoryValidator() => RuleFor(x => x.SomeCollectionProperty).SetValidator(new SomeCollection2.SomeCollectionValidator2());
         }
 
         public class SomeCollection2 : List<string>
@@ -38,14 +29,12 @@ public class ClrExpectionSpec
 
             internal sealed class SomeCollectionValidator2 : AbstractValidator<SomeCollection2>
             {
-                public SomeCollectionValidator2()
-                {
+                public SomeCollectionValidator2() =>
                     /*
                      * case 1: if commented out - no crash
                      * case 2: if left as is then works only with BaseClassForTest2.Validate #region #1
                      */
                     RuleFor(x => 1 == 1);
-                }
             }
 
             #endregion
@@ -56,10 +45,7 @@ public class ClrExpectionSpec
     {
         private IValidator _validator;
 
-        protected virtual IValidator GetValidator()
-        {
-            return null;
-        }
+        protected virtual IValidator GetValidator() => null;
 
         public void Validate()
         {
