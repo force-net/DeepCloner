@@ -9,10 +9,7 @@ public class ConstructorsSpec
         {
         }
 
-        public static T1 Create()
-        {
-            return new T1();
-        }
+        public static T1 Create() => new();
 
         public int X { get; set; }
     }
@@ -28,30 +25,18 @@ public class ConstructorsSpec
 
     public class ExClass
     {
-        public ExClass()
-        {
-            throw new Exception();
-        }
+        public ExClass() => throw new Exception();
 
         public ExClass(string x)
         {
             // does not throw here
         }
 
-        public override bool Equals(object obj)
-        {
-            throw new Exception();
-        }
+        public override bool Equals(object obj) => throw new Exception();
 
-        public override int GetHashCode()
-        {
-            throw new Exception();
-        }
+        public override int GetHashCode() => throw new Exception();
 
-        public override string ToString()
-        {
-            throw new Exception();
-        }
+        public override string ToString() => throw new Exception();
     }
 
 #if OLDFRAMEWORK
@@ -59,10 +44,7 @@ public class ConstructorsSpec
         {
             public object X { get; set; }
 
-            public object Clone()
-            {
-                throw new NotImplementedException();
-            }
+            public object Clone() => throw new NotImplementedException();
         }
 
         [Test]

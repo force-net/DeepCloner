@@ -31,7 +31,7 @@ internal static class DeepClonerSafeTypes
         [typeof(IntPtr)] = true,
         [typeof(UIntPtr)] = true,
         [typeof(Guid)] = true,
-        
+
         // Others
         [typeof(DBNull)] = true,
         [StringComparer.Ordinal.GetType()] = true,
@@ -179,8 +179,5 @@ internal static class DeepClonerSafeTypes
         return true;
     }
 
-    public static bool CanReturnSameObject(Type type)
-    {
-        return CanReturnSameType(type, null);
-    }
+    public static bool CanReturnSameObject(Type type) => CanReturnSameType(type, null);
 }

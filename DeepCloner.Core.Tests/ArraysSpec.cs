@@ -75,10 +75,7 @@ public class ArraysSpec
 
     public class C1
     {
-        public C1(int x)
-        {
-            X = x;
-        }
+        public C1(int x) => X = x;
 
         public int X { get; set; }
 
@@ -99,10 +96,7 @@ public class ArraysSpec
 
     public struct S1
     {
-        public S1(int x)
-        {
-            X = x;
-        }
+        public S1(int x) => X = x;
 
         public int X;
     }
@@ -252,7 +246,7 @@ public class ArraysSpec
         Assert.That(clone[1, 0, 0], Is.EqualTo(3));
         Assert.That(clone[1, 1, 0], Is.EqualTo(4));
     }
-        
+
     [Test]
     public void MultiDim_Array_Should_Be_Cloned3()
     {
@@ -288,7 +282,7 @@ public class ArraysSpec
     public void NonZero_Based_Array_Should_Be_Cloned()
     {
         var arr = Array.CreateInstance(typeof(int), new[] { 2 }, new[] { 1 });
-            
+
         arr.SetValue(1, 1);
         arr.SetValue(2, 2);
         var clone = arr.DeepClone();
@@ -342,7 +336,7 @@ public class ArraysSpec
         Array.CreateInstance(typeof(int), new[] { 1, 0 }).DeepClone();
         Array.CreateInstance(typeof(int), new[] { 0, 1 }).DeepClone();
         Array.CreateInstance(typeof(int), new[] { 1, 1 }).DeepClone();
-            
+
         Array.CreateInstance(typeof(int), new[] { 0, 0, 0 }).DeepClone();
         Array.CreateInstance(typeof(int), new[] { 1, 0, 0 }).DeepClone();
         Array.CreateInstance(typeof(int), new[] { 0, 1, 0 }).DeepClone();
@@ -367,7 +361,7 @@ public class ArraysSpec
 
         Assert.That(copyOfCloned.Contains("value"), Is.True);
     }
-        
+
     [Test]
     public void Check_Comparer_does_not_Clone()
     {
@@ -389,7 +383,7 @@ public class ArraysSpec
     {
         var comparer = EqualityComparer<T>.Default;
         var cloned = comparer.DeepClone();
-            
+
         // checking by reference
         Assert.That(comparer == cloned, Is.True);
     }

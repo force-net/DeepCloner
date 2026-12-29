@@ -9,15 +9,9 @@ internal static class DeepClonerExprGenerator
     private static readonly ConcurrentDictionary<FieldInfo, bool> _readonlyFields = new();
 
     private static readonly MethodInfo _fieldSetMethod;
-    static DeepClonerExprGenerator()
-    {
-        _fieldSetMethod = typeof(FieldInfo).GetMethod(nameof(FieldInfo.SetValue), [typeof(object), typeof(object)])!;
-    }
+    static DeepClonerExprGenerator() => _fieldSetMethod = typeof(FieldInfo).GetMethod(nameof(FieldInfo.SetValue), [typeof(object), typeof(object)])!;
 
-    internal static object GenerateClonerInternal(Type realType, bool asObject)
-    {
-        return GenerateProcessMethod(realType, asObject && realType.IsValueType());
-    }
+    internal static object GenerateClonerInternal(Type realType, bool asObject) => GenerateProcessMethod(realType, asObject && realType.IsValueType());
 
     // today, I found that it is not required to do such complex things. Just SetValue is enough
     // is it new runtime changes, or I made incorrect assumptions eariler
@@ -120,35 +114,34 @@ internal static class DeepClonerExprGenerator
 
         foreach (var fieldInfo in fi)
         {
-            if (!DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType))
+            if (DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType)) continue;
+
+            var methodInfo = fieldInfo.FieldType.IsValueType()
+                ? typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneStructInternal))!
+                                             .MakeGenericMethod(fieldInfo.FieldType)
+                : typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneClassInternal))!;
+
+            var get = Expression.Field(fromLocal, fieldInfo);
+
+            // toLocal.Field = Clone...Internal(fromLocal.Field)
+            var call = (Expression)Expression.Call(methodInfo, get, state);
+            if (!fieldInfo.FieldType.IsValueType())
+                call = Expression.Convert(call, fieldInfo.FieldType);
+
+            // should handle specially
+            // todo: think about optimization, but it rare case
+            var isReadonly = _readonlyFields.GetOrAdd(fieldInfo, f => f.IsInitOnly);
+            if (isReadonly)
             {
-                var methodInfo = fieldInfo.FieldType.IsValueType()
-                    ? typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneStructInternal))!
-                        .MakeGenericMethod(fieldInfo.FieldType)
-                    : typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneClassInternal))!;
-
-                var get = Expression.Field(fromLocal, fieldInfo);
-
-                // toLocal.Field = Clone...Internal(fromLocal.Field)
-                var call = (Expression)Expression.Call(methodInfo, get, state);
-                if (!fieldInfo.FieldType.IsValueType())
-                    call = Expression.Convert(call, fieldInfo.FieldType);
-
-                // should handle specially
-                // todo: think about optimization, but it rare case
-                var isReadonly = _readonlyFields.GetOrAdd(fieldInfo, f => f.IsInitOnly);
-                if (isReadonly)
-                {
-                    expressionList.Add(Expression.Call(
-                                           Expression.Constant(fieldInfo),
-                                           _fieldSetMethod,
-                                           Expression.Convert(toLocal, typeof(object)),
-                                           Expression.Convert(call, typeof(object))));
-                }
-                else
-                {
-                    expressionList.Add(Expression.Assign(Expression.Field(toLocal, fieldInfo), call));
-                }
+                expressionList.Add(Expression.Call(
+                    Expression.Constant(fieldInfo),
+                    _fieldSetMethod,
+                    Expression.Convert(toLocal, typeof(object)),
+                    Expression.Convert(call, typeof(object))));
+            }
+            else
+            {
+                expressionList.Add(Expression.Assign(Expression.Field(toLocal, fieldInfo), call));
             }
         }
 
