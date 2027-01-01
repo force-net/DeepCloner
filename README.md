@@ -1,4 +1,4 @@
-# DeepCloner
+# DeepCloner Core
 
 [![NuGet DeepCloner.Core](https://img.shields.io/nuget/v/DeepCloner.Core)](https://www.nuget.org/packages/DeepCloner.Core)
 [![NuGet DeepCloner.Core downloads](https://img.shields.io/nuget/dt/DeepCloner.Core)](https://www.nuget.org/packages/DeepCloner.Core)
@@ -15,7 +15,7 @@ NuGet packages:
 | [DeepCloner.Core.SourceGenerator](DeepCloner.Core.SourceGenerator/README.md) | Roslyn incremental source generators that *generate* `DeepClone()` / `ShallowClone()` implementations at compile time for `partial` classes implementing those interfaces — no runtime reflection for the generated types (deep cloning still delegates some fields to the runtime extension). |
 
 This is a modernized fork of [DeepCloner](https://github.com/force-net/DeepCloner/),
-brought up to supported frameworks (.NET Framework 4.6.2+, .NET 10, .NET 11).
+brought up to supported frameworks (.NET Framework 4.6.2+, .NET 6, .NET 8, .NET 10, .NET 11).
 
 ## Installation
 

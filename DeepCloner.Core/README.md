@@ -26,6 +26,8 @@ dotnet add package DeepCloner.Core
 ### Supported frameworks
 
 - .NET Framework 4.6.2 and higher
+- .NET 6.0
+- .NET 8.0
 - .NET 10.0
 - .NET 11.0
 
