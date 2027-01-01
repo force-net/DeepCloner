@@ -1,0 +1,62 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--Source generators must use netstandard2.0.-->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!--We don't want to reference the source generator dll directly in consuming projects.-->
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <!--Enable extra rules recommended for source generators.-->
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!--Analyzer-only package: it intentionally ships no lib/ assemblies (NU5128), and its
+        DeepCloner.Core project reference exists only to declare the package dependency,
+        resolving via net462 here (NU1702).-->
+    <NoWarn>$(NoWarn);NU5128;NU1702</NoWarn>
+
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <LangVersion>14</LangVersion>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+
+    <Title>DeepCloner.Core.SourceGenerator</Title>
+    <Description>Roslyn incremental source generators that generate DeepClone() and ShallowClone() implementations for partial classes implementing IDeepCloneable&lt;T&gt; / IShallowCloneable&lt;T&gt; from DeepCloner.Core.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>deepcloner-nuget-ico.png</PackageIcon>
+    <PackageTags>source-generator;roslyn;incremental-generator;deep-clone;shallow-clone;clone</PackageTags>
+
+    <Authors>Adrian Mos</Authors>
+    <Company>Mos A Adrian PFA</Company>
+    <Product>IX Libraries</Product>
+    <Copyright>Adrian Mos, 2024-2026</Copyright>
+    <PackageProjectUrl>https://github.com/adimosh/DeepCloner</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/adimosh/DeepCloner.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+    <!-- The following libraries include the source generator interfaces and types we need -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Makes the generated package depend on DeepCloner.Core (the dependency is
+         resolved per consumer TFM from the netstandard2.0 group); the generator
+         itself does not use Core types at compile time. -->
+    <ProjectReference Include="..\DeepCloner.Core\DeepCloner.Core.csproj" />
+  </ItemGroup>
+
+  <!-- This ensures the library will be packaged as a source generator when we use `dotnet pack` -->
+  <ItemGroup>
+    <None Include="$(OutputPath)\$(AssemblyName).dll" Pack="true"
+      PackagePath="analyzers/dotnet/cs" Visible="false" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\deepcloner-nuget-ico.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

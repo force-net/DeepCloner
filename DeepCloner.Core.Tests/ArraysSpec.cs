@@ -1,5 +1,4 @@
-﻿using NUnit.Framework.Legacy;
-using System.Text;
+﻿using System.Text;
 
 namespace DeepCloner.Core.Tests;
 
@@ -12,7 +11,7 @@ public class ArraysSpec
         var arr = new[] { 1, 2, 3 };
         var cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(3));
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
     }
 
     [Test]
@@ -21,7 +20,7 @@ public class ArraysSpec
         var arr = new[] { "1", "2", "3" };
         var cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(3));
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
     }
 
     [Test]
@@ -31,16 +30,16 @@ public class ArraysSpec
         var arr = new[] { "111111111111111111111", "2", "3" };
         var cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(3));
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
         // strings should not be copied
         Assert.That(ReferenceEquals(arr[1], cloned[1]), Is.True);
 
-        arr = new[] { "1", "2", "3", "4" };
+        arr = ["1", "2", "3", "4"];
         cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(4));
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
 
-        arr = new string[0];
+        arr = [];
         cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(0));
 
@@ -55,7 +54,7 @@ public class ArraysSpec
         var arr = (object)new[] { "1", "2", "3" };
         var cloned = arr.DeepClone() as string[];
         Assert.That(cloned.Length, Is.EqualTo(3));
-        CollectionAssert.AreEqual((string[])arr, cloned);
+        Assert.That(cloned, Is.EqualTo((string[])arr).AsCollection);
         // strings should not be copied
         Assert.That(ReferenceEquals(((string[])arr)[1], cloned[1]), Is.True);
     }
@@ -64,13 +63,13 @@ public class ArraysSpec
     public void ByteArray_Should_Be_Cloned()
     {
         // checking that cached object correctly clones arrays of different length
-        var arr = Encoding.ASCII.GetBytes("test");
+        var arr = "test"u8.ToArray();
         var cloned = arr.DeepClone();
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
 
-        arr = Encoding.ASCII.GetBytes("test testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testte");
+        arr = "test testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testtest testte"u8.ToArray();
         cloned = arr.DeepClone();
-        CollectionAssert.AreEqual(arr, cloned);
+        Assert.That(cloned, Is.EqualTo(arr).AsCollection);
     }
 
     public class C1
@@ -141,7 +140,7 @@ public class ArraysSpec
     [Test]
     public void NullAsArray_hould_Be_Cloned()
     {
-        var arr = (int[])null;
+        var arr = (int[])null!;
 // ReSharper disable ExpressionIsAlwaysNull
         var cloned = arr.DeepClone();
 // ReSharper restore ExpressionIsAlwaysNull
@@ -281,7 +280,9 @@ public class ArraysSpec
     [Test]
     public void NonZero_Based_Array_Should_Be_Cloned()
     {
-        var arr = Array.CreateInstance(typeof(int), new[] { 2 }, new[] { 1 });
+        var arr = Array.CreateInstance(typeof(int),
+            [2],
+            [1]);
 
         arr.SetValue(1, 1);
         arr.SetValue(2, 2);
@@ -293,7 +294,9 @@ public class ArraysSpec
     [Test]
     public void NonZero_Based_MultiDim_Array_Should_Be_Cloned()
     {
-        var arr = Array.CreateInstance(typeof(int), new[] { 2, 2 }, new[] { 1, 1 });
+        var arr = Array.CreateInstance(typeof(int),
+            [2, 2],
+            [1, 1]);
 
         arr.SetValue(1, 1, 1);
         arr.SetValue(2, 2, 2);
@@ -332,16 +335,25 @@ public class ArraysSpec
     public void MultiDimensional_Array_Should_Be_Cloned()
     {
         // Issue #25
-        Array.CreateInstance(typeof(int), new[] { 0, 0 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 1, 0 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 0, 1 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 1, 1 }).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [0, 0]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [1, 0]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [0, 1]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [1, 1]).DeepClone();
 
-        Array.CreateInstance(typeof(int), new[] { 0, 0, 0 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 1, 0, 0 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 0, 1, 0 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 0, 0, 1 }).DeepClone();
-        Array.CreateInstance(typeof(int), new[] { 1, 1, 1 }).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [0, 0, 0]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [1, 0, 0]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [0, 1, 0]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [0, 0, 1]).DeepClone();
+        Array.CreateInstance(typeof(int),
+            [1, 1, 1]).DeepClone();
     }
 
     [Test]

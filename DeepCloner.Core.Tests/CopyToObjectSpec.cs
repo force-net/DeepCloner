@@ -19,9 +19,7 @@ public class CopyToObjectSpec
         public new int A { get; set; }
     }
 
-    public class C4 : C1
-    {
-    }
+    public class C4 : C1;
 
     public class C3
     {
@@ -49,14 +47,14 @@ public class CopyToObjectSpec
         {
             A = 12,
             B = "testestest",
-            C = new byte[] { 1, 2, 3 }
+            C = [1, 2, 3]
         };
 
         var cTo = new C1
         {
             A = 11,
             B = "tes",
-            C = new byte[] { 1 }
+            C = [1]
         };
 
         var cToRef = cTo;
@@ -82,7 +80,7 @@ public class CopyToObjectSpec
         {
             A = 12,
             B = "testestest",
-            C = new byte[] { 1, 2, 3 }
+            C = [1, 2, 3]
         };
 
         var cTo = new C2
@@ -133,9 +131,9 @@ public class CopyToObjectSpec
     {
         var c1 = new C1();
         if (isDeep)
-            Assert.That(c1.DeepCloneTo((C1)null), Is.Null);
+            Assert.That(c1.DeepCloneTo((C1)null!), Is.Null);
         else
-            Assert.That(c1.ShallowCloneTo((C1)null), Is.Null);
+            Assert.That(c1.ShallowCloneTo((C1)null!), Is.Null);
     }
 
     [Test]
@@ -143,7 +141,7 @@ public class CopyToObjectSpec
     [TestCase(true)]
     public void Copy_From_Null_Should_Throw_Error(bool isDeep)
     {
-        C1 c1 = null;
+        C1 c1 = null!;
         if (isDeep)
             // ReSharper disable once ExpressionIsAlwaysNull
             Assert.Throws<ArgumentNullException>(() => c1.DeepCloneTo(new C1()));
@@ -273,9 +271,13 @@ public class CopyToObjectSpec
     [TestCase(true)]
     public void Non_Zero_Based_Array_Should_Be_Cloned(bool isDeep)
     {
-        var arrFrom = Array.CreateInstance(typeof(int), new[] { 2 }, new[] { 1 });
+        var arrFrom = Array.CreateInstance(typeof(int),
+            [2],
+            [1]);
         // with offset. its ok
-        var arrTo = Array.CreateInstance(typeof(int), new[] { 2 }, new[] { 0 });
+        var arrTo = Array.CreateInstance(typeof(int),
+            [2],
+            [0]);
         arrFrom.SetValue(1, 1);
         arrFrom.SetValue(2, 2);
         if (isDeep) arrFrom.DeepCloneTo(arrTo);
@@ -290,9 +292,13 @@ public class CopyToObjectSpec
     [TestCase(true)]
     public void MultiDim_Array_Should_Be_Cloned(bool isDeep)
     {
-        var arrFrom = Array.CreateInstance(typeof(int), new[] { 2, 2 }, new[] { 1, 1 });
+        var arrFrom = Array.CreateInstance(typeof(int),
+            [2, 2],
+            [1, 1]);
         // with offset. its ok
-        var arrTo = Array.CreateInstance(typeof(int), new[] { 1, 1 }, new[] { 0, 0 });
+        var arrTo = Array.CreateInstance(typeof(int),
+            [1, 1],
+            [0, 0]);
         arrFrom.SetValue(1, 1, 1);
         arrFrom.SetValue(2, 2, 2);
         if (isDeep) arrFrom.DeepCloneTo(arrTo);
@@ -345,16 +351,25 @@ public class CopyToObjectSpec
     public void MultiDimensional_Array_Should_Be_Cloned()
     {
         // Issue #25
-        Array.CreateInstance(typeof(int), new[] { 0, 0 }).DeepCloneTo(new int[0, 0]);
-        Array.CreateInstance(typeof(int), new[] { 1, 0 }).DeepCloneTo(new int[1, 0]);
-        Array.CreateInstance(typeof(int), new[] { 0, 1 }).DeepCloneTo(new int[0, 1]);
-        Array.CreateInstance(typeof(int), new[] { 1, 1 }).DeepCloneTo(new int[1, 1]);
+        Array.CreateInstance(typeof(int),
+            [0, 0]).DeepCloneTo(new int[0, 0]);
+        Array.CreateInstance(typeof(int),
+            [1, 0]).DeepCloneTo(new int[1, 0]);
+        Array.CreateInstance(typeof(int),
+            [0, 1]).DeepCloneTo(new int[0, 1]);
+        Array.CreateInstance(typeof(int),
+            [1, 1]).DeepCloneTo(new int[1, 1]);
 
-        Array.CreateInstance(typeof(int), new[] { 0, 0, 0 }).DeepCloneTo(new int[0, 0, 0]);
-        Array.CreateInstance(typeof(int), new[] { 1, 0, 0 }).DeepCloneTo(new int[1, 0, 0]);
-        Array.CreateInstance(typeof(int), new[] { 0, 1, 0 }).DeepCloneTo(new int[0, 1, 0]);
-        Array.CreateInstance(typeof(int), new[] { 0, 0, 1 }).DeepCloneTo(new int[0, 0, 1]);
-        Array.CreateInstance(typeof(int), new[] { 1, 1, 1 }).DeepCloneTo(new int[1, 1, 1]);
+        Array.CreateInstance(typeof(int),
+            [0, 0, 0]).DeepCloneTo(new int[0, 0, 0]);
+        Array.CreateInstance(typeof(int),
+            [1, 0, 0]).DeepCloneTo(new int[1, 0, 0]);
+        Array.CreateInstance(typeof(int),
+            [0, 1, 0]).DeepCloneTo(new int[0, 1, 0]);
+        Array.CreateInstance(typeof(int),
+            [0, 0, 1]).DeepCloneTo(new int[0, 0, 1]);
+        Array.CreateInstance(typeof(int),
+            [1, 1, 1]).DeepCloneTo(new int[1, 1, 1]);
     }
 
     [Test]

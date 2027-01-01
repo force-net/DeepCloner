@@ -46,7 +46,7 @@ internal static class ClonerToExprGenerator
             }
         }
 
-        List<FieldInfo> fi = new List<FieldInfo>();
+        List<FieldInfo> fi = [];
         var tp = type;
         do
         {

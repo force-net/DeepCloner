@@ -100,7 +100,7 @@ internal static class DeepClonerExprGenerator
             }
         }
 
-        List<FieldInfo> fi = new List<FieldInfo>();
+        List<FieldInfo> fi = [];
         var tp = type;
         do
         {
@@ -214,7 +214,8 @@ internal static class DeepClonerExprGenerator
 
         return Expression.Lambda(
             funcType,
-            Expression.Block(new[] { local },
+            Expression.Block(
+                [local],
                              assign, constructor, Expression.Call(state, StaticMethodInfos.DeepCloneStateMethods.AddKnownRef, from, local),
                              from),
             from, state).Compile();

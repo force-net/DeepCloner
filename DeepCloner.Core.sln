@@ -12,6 +12,10 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "DeepCloner.Core", "DeepClon
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCloner.Core.Tests", "DeepCloner.Core.Tests\DeepCloner.Core.Tests.csproj", "{873A4571-F5B5-4C35-B8A9-335664473194}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCloner.Core.SourceGenerator", "DeepCloner.Core.SourceGenerator\DeepCloner.Core.SourceGenerator.csproj", "{A470574D-AC8E-4FDB-9FA1-21BF135F35E9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DeepCloner.Core.Generator.Tests", "DeepCloner.Core.Generator.Tests\DeepCloner.Core.Generator.Tests.csproj", "{7AD11B34-6C8D-43FA-8C8F-9759FF17193C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,6 +30,14 @@ Global
 		{873A4571-F5B5-4C35-B8A9-335664473194}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{873A4571-F5B5-4C35-B8A9-335664473194}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{873A4571-F5B5-4C35-B8A9-335664473194}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A470574D-AC8E-4FDB-9FA1-21BF135F35E9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A470574D-AC8E-4FDB-9FA1-21BF135F35E9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A470574D-AC8E-4FDB-9FA1-21BF135F35E9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A470574D-AC8E-4FDB-9FA1-21BF135F35E9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7AD11B34-6C8D-43FA-8C8F-9759FF17193C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7AD11B34-6C8D-43FA-8C8F-9759FF17193C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7AD11B34-6C8D-43FA-8C8F-9759FF17193C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7AD11B34-6C8D-43FA-8C8F-9759FF17193C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

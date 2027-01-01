@@ -19,14 +19,18 @@
     <Version>0.2.0</Version>
 
     <Title>DeepCloner.Core</Title>
-    <Description>A library for cloning objects, ported from DeepCloner.</Description>
+    <Description>A library for cloning objects (deep and shallow), ported from DeepCloner. Clones any object by its internal structure without calling constructors or methods.</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    
+    <PackageIcon>deepcloner-nuget-ico.png</PackageIcon>
+    <PackageTags>clone;deep-clone;shallow-clone;object-cloning;deepcopy</PackageTags>
+
     <Authors>Adrian Mos</Authors>
     <Company>Mos A Adrian PFA</Company>
     <Product>IX Libraries</Product>
     <Copyright>Adrian Mos, 2024-2026</Copyright>
-    <PackageProjectUrl>https://github.com/adimosh/IX.Libraries/</PackageProjectUrl>
+    <PackageProjectUrl>https://github.com/adimosh/DeepCloner</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/adimosh/DeepCloner.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <NeutralLanguage>en</NeutralLanguage>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
   </PropertyGroup>
@@ -42,7 +46,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\deepcloner-nuget-ico.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>

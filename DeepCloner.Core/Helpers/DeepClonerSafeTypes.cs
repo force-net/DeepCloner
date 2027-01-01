@@ -154,12 +154,12 @@ internal static class DeepClonerSafeTypes
             return false;
         }
 
-        processingTypes ??= new();
+        processingTypes ??= [];
 
         // structs cannot have a loops, but check it anyway
         processingTypes.Add(type);
 
-        List<FieldInfo> fi = new List<FieldInfo>();
+        List<FieldInfo> fi = [];
         var tp = type;
         do
         {

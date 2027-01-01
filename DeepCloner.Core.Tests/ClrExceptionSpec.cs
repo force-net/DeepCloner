@@ -10,7 +10,7 @@ public class ClrExpectionSpec
     {
         public SomeCollection2 SomeCollectionProperty { get; set; }
 
-        public ItemToBeCloned2() => SomeCollectionProperty = new SomeCollection2();
+        public ItemToBeCloned2() => SomeCollectionProperty = [];
 
         protected override IValidator GetValidator() => new FVInventoryValidator();
 

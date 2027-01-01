@@ -1,125 +1,176 @@
-# DeepCloner.Core
+# DeepCloner
 
-Library with extenstion to clone objects for .NET. It can deep or shallow copy objects. In deep cloning all object graph is maintained. Library actively uses code-generation in runtime as result object cloning is blazingly fast.
-Also, there are some performance tricks to increase cloning speed (see tests below).
-Objects are copied by its' internal structure, **no** methods or constructuctors are called for cloning objects. As result, you can copy **any** object, but we don't recommend to copy objects which are binded to native resources or pointers. It can cause unpredictable results (but object will be cloned).
+[![NuGet DeepCloner.Core](https://img.shields.io/nuget/v/DeepCloner.Core)](https://www.nuget.org/packages/DeepCloner.Core)
+[![NuGet DeepCloner.Core downloads](https://img.shields.io/nuget/dt/DeepCloner.Core)](https://www.nuget.org/packages/DeepCloner.Core)
+[![NuGet DeepCloner.Core.SourceGenerator](https://img.shields.io/nuget/v/DeepCloner.Core.SourceGenerator)](https://www.nuget.org/packages/DeepCloner.Core.SourceGenerator)
+[![NuGet DeepCloner.Core.SourceGenerator downloads](https://img.shields.io/nuget/dt/DeepCloner.Core.SourceGenerator)](https://www.nuget.org/packages/DeepCloner.Core.SourceGenerator)
 
-You don't need to mark objects somehow, like Serializable-attribute, or restrict to specific interface. Absolutely any object can be cloned by this library. And this object doesn't have any ability to determine that he is clone (except with very specific methods).
+Libraries for cloning .NET objects by their internal structure — without calling any
+constructors or methods on the objects being cloned. This repository contains two
+NuGet packages:
 
-Also, there is no requirement to specify object type for cloning. Object can be casted to inteface or as an abstract object, you can clone array of ints as abstract Array or IEnumerable, even null can be cloned without any errors.
+| Package | What it is |
+| --- | --- |
+| [DeepCloner.Core](DeepCloner.Core/README.md) | Runtime cloning: `DeepClone()` / `ShallowClone()` extension methods for *any* object (no marking, no interfaces required), plus `DeepCloneTo` / `ShallowCloneTo`, and the `IDeepCloneable<T>` / `IShallowCloneable<T>` contracts. Cloning uses cached, runtime-generated cloners and preserves cyclic and shared references. |
+| [DeepCloner.Core.SourceGenerator](DeepCloner.Core.SourceGenerator/README.md) | Roslyn incremental source generators that *generate* `DeepClone()` / `ShallowClone()` implementations at compile time for `partial` classes implementing those interfaces — no runtime reflection for the generated types (deep cloning still delegates some fields to the runtime extension). |
 
-Installation through Nuget:
+This is a modernized fork of [DeepCloner](https://github.com/force-net/DeepCloner/),
+brought up to supported frameworks (.NET Framework 4.6.2+, .NET 10, .NET 11).
+
+## Installation
 
 ```powershell
 Install-Package DeepCloner.Core
 ```
 
-This library is a fork of [DeepCloner](https://github.com/force-net/DeepCloner/) that has been made for the purpose of modernizing DeepCloner and bringing it in line with the rest of the world (.NET Standard 1.3? .NET 4.0? Who can't afford to upgrade from those to a supported standard, really?). It is needed in at least one of my commercial projects.
-
-## Supported Frameworks
-
-DeepCloner.Core works for .NET 4.6.2 or higher or for .NET 6.
-
-## Usage
-
-Deep cloning any object:
-
-```csharp
-var clone = new { Id = 1, Name = "222" }.DeepClone();
+```bash
+dotnet add package DeepCloner.Core
 ```
 
-With a reference to same object:
+For compile-time generated implementations, install the source generator package
+(it depends on `DeepCloner.Core`, which is pulled in automatically):
+
+```powershell
+Install-Package DeepCloner.Core.SourceGenerator
+```
+
+```bash
+dotnet add package DeepCloner.Core.SourceGenerator
+```
+
+(The source generator requires a .NET SDK shipping Roslyn 5.13 or newer.)
+
+## Quick start — runtime cloning (DeepCloner.Core)
 
 ```csharp
-// public class Tree { public Tree ParentTree; }
+using DeepCloner.Core;
+
+// Deep-clone any object, no marking needed:
+var clone = new { Id = 1, Name = "222" }.DeepClone();
+
+// Cycles and shared references are preserved:
+public class Tree { public Tree? ParentTree; }
+
 var t = new Tree();
 t.ParentTree = t;
-var cloned = t.DeepClone();
-Console.WriteLine(cloned.ParentTree == cloned); // True
-```
+var clonedTree = t.DeepClone();
+Console.WriteLine(clonedTree.ParentTree == clonedTree); // True
 
-Or as object:
-
-```csharp
-var date = DateTime.Now;
-var obj = (object)date;
+// The runtime type is cloned even through object/interface references:
+object obj = DateTime.Now;
 obj.DeepClone().GetType(); // DateTime
+
+// Shallow cloning copies only the object itself:
+public class A { public B B = new(); }
+public class B { public int X; }
+
+var b = new B { X = 1 };
+var a = new A { B = b };
+
+var deepClone = a.DeepClone();
+deepClone.B.X = 2;
+Console.WriteLine(a.B.X); // 1
+
+var shallowClone = a.ShallowClone();
+shallowClone.B.X = 2;
+Console.WriteLine(a.B.X); // 2
 ```
 
-Shallow cloning (clone only same object, not objects that object relate to) 
-
-```csharp
-var clone = new { Id = 1, Name = "222" }.ShallowClone();
-```
-
-Cloning to existing object (can be useful for _copying_ constructors, creating wrappers or for keeping references to same object)
+Clone onto an existing instance with `DeepCloneTo` / `ShallowCloneTo` (for copy
+constructors and wrappers; the target must be a real descendant of the source type):
 
 ```csharp
 public class Derived : BaseClass
 {
     public Derived(BaseClass parent)
     {
-        parent.DeepCloneTo(this); // now this has every field from parent
+        parent.DeepCloneTo(this); // this now has every field from parent
     }
 }
 ```
 
-Please, note, that _DeepCloneTo_ and _ShallowCloneTo_ requre that object should be class (it is useless for structures) and derived class must be real descendant of parent class (or same type). In another words, this code will not work:
+See the [DeepCloner.Core README](DeepCloner.Core/README.md) for the full runtime
+documentation.
+
+## Quick start — generated cloning (DeepCloner.Core.SourceGenerator)
+
+Declare the method `partial` with no body and let the generator write it:
 
 ```csharp
-public class Base {}
-public class Derived1 : Base {}
-public class Derived2 : Base {}
+using DeepCloner.Core;
 
-var b = (Base)new Derived1(); // casting derived to parent
-var derived2 = new Derived2();
-// will compile, but will throw an exception in runtime, Derived1 is not parent for Derived2
-b.DeepCloneTo(derived2); 
+public partial class Person : IDeepCloneable<Person>
+{
+    public partial Person DeepClone();
+
+    public required string Name;
+    public Address? HomeAddress;
+}
+
+public partial class Address : IDeepCloneable<Address>
+{
+    public partial Address DeepClone();
+    public required string Street;
+}
+
+var person = new Person { Name = "Ada", HomeAddress = new Address { Street = "Main Street" } };
+var clone = person.DeepClone(); // generated: new Person with a new Address
 ```
+
+Shallow cloning is generated the same way from `IShallowCloneable<T>`:
+
+```csharp
+public partial class Person : IShallowCloneable<Person>
+{
+    public partial Person ShallowClone();
+    // ... fields ...
+}
+
+var copy = person.ShallowClone(); // generated via MemberwiseClone: fields shared as-is
+```
+
+Generated implementations never run user constructors, getters or setters, and a
+handwritten implementation in another partial part always takes precedence over
+generation. See the
+[DeepCloner.Core.SourceGenerator README](DeepCloner.Core.SourceGenerator/README.md)
+for how the generated code works, its requirements and limitations.
 
 ## Details
 
-You can use deep clone of objects for a lot of situations, e.g.:
-* Emulation of external service or _deserialization elimination_ (e.g. in Unit Testing). When code has received object from external source, code can change it (because object for code is *own*).
-* ReadOnly object replace. Instead of wrapping your object to readonly object, you can clone object and target code can do anything with it without any restriction.
-* Caching. You can cache data locally and want to ensurce that cached object hadn't been changed by other code
- 
-You can use shallow clone as fast, light version of deep clone (if your situation allows that). Main difference between deep and shallow clone in code below:
+- Objects are copied by their internal structure. Constructors, methods, `Equals`,
+  `GetHashCode` and property accessors are **not** called, so a cloned object cannot
+  detect that it is a clone, throw during cloning, or return invalid data because of
+  cloning logic. Avoid deep-cloning objects bound to native resources or pointers.
+- Known-safe values (primitives, enums, `string`, `DateTime`, `Guid`, built-in
+  comparers, reflection objects, …) are shared rather than cloned; structs composed
+  only of safe fields are copied by value; arrays get specialized handling.
+- Performance: a `MemberwiseClone` baseline is taken first and only fields that need
+  deep cloning are overwritten; per-type cloners are generated once and cached
+  (runtime) or emitted at compile time (source generator).
+- Typical uses: test doubles and deserialization-free object graphs, replacing
+  read-only objects with mutable clones, caching/snapshotting data against mutation
+  by other code, and fast light copies via shallow cloning.
 
-```csharp
-// public class A { public B B; }
-// public class B { public int X; }
-var b = new B { X = 1 };
-var a = new A { B = b };
-var deepClone = a.DeepClone();
-deepClone.B.X = 2;
-Console.WriteLine(a.B.X); // 1
-var shallowClone = a.ShallowClone();
-shallowClone.B.X = 2;
-Console.WriteLine(a.B.X); // 2
-```
+## Further documentation
 
-So, deep cloning is guarantee that all changes of cloned object does not affect original. Shallow clone does not guarantee this. But it faster, because deep clone of object can copy big graph of related objects and related objects of related objects and related related related objects, and... so on...
+- [How the source generators work](doc/deepcloningsourcegenerators.md) —
+  developer documentation for `DeepCloneableGenerator` and
+  `ShallowCloneableGenerator`: candidate discovery, generated-vs-user implementation
+  provenance, the generated deep/shallow clone code, limitations, and how to extend
+  or test the generators.
+- [How the cloning extensions work](doc/deepcloningextensions.md) — developer
+  documentation for the runtime: expression-tree cloners, caching, cycle tracking,
+  the safe-types catalog, array/tuple handling, and clone-to semantics.
+- [DeepCloner.Core README](DeepCloner.Core/README.md) and
+  [DeepCloner.Core.SourceGenerator README](DeepCloner.Core.SourceGenerator/README.md)
+  — end-user documentation shipped in the NuGet packages.
 
-This library does not call any method of cloning object: constructors, Equals, GetHashCode, propertes - nothing is called. So, it is impossible for cloning object to receive information about cloning, throw an exception or return invalid data. 
-If you need to call some methods after cloning, you can wrap cloning call to another method which will perform required actions.
+## Author
 
-Extension methods in library are generic, but it is not require to specifify type for cloning. You can cast your objects to System.Object, or to an interface, add fields will be carefully copied to new object.
-
-## Performance tricks
-
-We perform a lot of performance tricks to ensure cloning is really fast. Here is some of them:
-
-* Using a shallow cloning instead of deep cloning if object is safe for this operation
-* Copying an whole object and updating only required fields
-* Special handling for structs (can be copied without any cloning code, if possible)
-* Cloners caching
-* Optimizations for copying simple objects (reduced number of checks to ensure good performance)
-* Special handling of reference count for simple objects, that is faster than default dictionary
-* Constructors analyzing to select best variant of object construction
-* Direct copying of arrays if possible
-* Custom handling of one-dimensional and two-dimensional zero-based arrays (most of arrays in usual code)
+Created and maintained by **Adrian Mos** ([@adimosh](https://github.com/adimosh/)) —
+[Mos A Adrian PFA](https://pfa.adrianmos.eu/) / IX Libraries.
 
 ## License
 
-[MIT](https://github.com/adimosh/DeepCloner/blob/develop/LICENSE) license - original fork license also [MIT](https://github.com/force-net/DeepCloner/blob/develop/LICENSE) license.
+[MIT](https://github.com/adimosh/DeepCloner/blob/develop/LICENSE), as is the original
+fork's license ([MIT](https://github.com/force-net/DeepCloner/blob/develop/LICENSE)).
