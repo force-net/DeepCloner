@@ -7,7 +7,7 @@ public class LoopCheckSpec
     {
         public int F { get; set; }
 
-        public C1 A { get; set; }
+        public C1 A { get; set; } = null!;
     }
 
     [Test]

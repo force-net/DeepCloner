@@ -49,7 +49,7 @@ internal class DeepCloneState
         }
 
         private int[]? _buckets;
-        private Entry[] _entries;
+        private Entry[]? _entries;
         private int _count;
 
 
@@ -63,16 +63,15 @@ internal class DeepCloneState
                 Initialize(capacity);
         }
 
-        public object FindEntry(object key)
+        public object? FindEntry(object key)
         {
-            if (_buckets != null)
+            if (_buckets is { Length: > 0 } buckets && _entries is { Length: > 0 } entries)
             {
                 var hashCode = RuntimeHelpers.GetHashCode(key) & 0x7FFFFFFF;
-                var entries1 = _entries;
-                for (var i = _buckets[hashCode % _buckets.Length]; i >= 0; i = entries1[i].Next)
+                for (var i = buckets[hashCode % buckets.Length]; i >= 0; i = entries[i].Next)
                 {
-                    if (entries1[i].HashCode == hashCode && ReferenceEquals(entries1[i].Key, key))
-                        return entries1[i].Value;
+                    if (entries[i].HashCode == hashCode && ReferenceEquals(entries[i].Key, key))
+                        return entries[i].Value;
                 }
             }
 
@@ -146,11 +145,11 @@ internal class DeepCloneState
 
         public void Insert(object key, object value)
         {
-            if (_buckets == null) Initialize(0);
+            if (_buckets is not { Length: > 0 }) Initialize(5);
             var hashCode = RuntimeHelpers.GetHashCode(key) & 0x7FFFFFFF;
-            var targetBucket = hashCode % _buckets.Length;
+            var targetBucket = hashCode % _buckets!.Length;
 
-            var entries1 = _entries;
+            var entries1 = _entries!;
 
             // we're always checking for entry before adding new
             // so this loop is useless
@@ -166,18 +165,18 @@ internal class DeepCloneState
             if (_count == entries1.Length)
             {
                 Resize();
-                entries1 = _entries;
-                targetBucket = hashCode % _buckets.Length;
+                entries1 = _entries!;
+                targetBucket = hashCode % _buckets!.Length;
             }
 
             var index = _count;
             _count++;
 
             entries1[index].HashCode = hashCode;
-            entries1[index].Next = _buckets[targetBucket];
+            entries1[index].Next = _buckets![targetBucket];
             entries1[index].Key = key;
             entries1[index].Value = value;
-            _buckets[targetBucket] = index;
+            _buckets![targetBucket] = index;
         }
 
         private void Resize() => Resize(ExpandPrime(_count));
@@ -188,7 +187,7 @@ internal class DeepCloneState
             for (int i = 0; i < newBuckets.Length; i++)
                 newBuckets[i] = -1;
             var newEntries = new Entry[newSize];
-            Array.Copy(_entries, 0, newEntries, 0, _count);
+            Array.Copy(_entries!, 0, newEntries, 0, _count);
 
             for (var i = 0; i < _count; i++)
             {

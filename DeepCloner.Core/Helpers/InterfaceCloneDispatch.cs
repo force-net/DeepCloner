@@ -26,7 +26,7 @@ internal static class InterfaceCloneDispatch
     {
         internal static readonly ReferenceEqualityComparer Instance = new();
 
-        public bool Equals(object? x, object? y) => ReferenceEquals(x, y);
+        public new bool Equals(object? x, object? y) => ReferenceEquals(x, y);
 
         public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
     }
@@ -95,7 +95,7 @@ internal static class InterfaceCloneDispatch
     /// array elements): honors the value when its runtime type implements
     /// <c>IDeepCloneable&lt;<paramref name="typeArgument"/></c>).
     /// </summary>
-    public static bool TryDeepCloneForType(object? value, Type? typeArgument, out object? result)
+    public static bool TryDeepCloneForType(object? value, Type typeArgument, out object? result)
     {
         result = null;
 
@@ -107,7 +107,7 @@ internal static class InterfaceCloneDispatch
 
         try
         {
-            result = GetDeepCloneMethod(typeArgument!).Invoke(value, null);
+            result = GetDeepCloneMethod(typeArgument).Invoke(value, null);
             return true;
         }
         finally
@@ -117,11 +117,11 @@ internal static class InterfaceCloneDispatch
     }
 
     /// <summary>Shallow counterpart of <see cref="TryDeepCloneForType"/>.</summary>
-    public static bool TryShallowCloneForType(object? value, Type? typeArgument, out object? result)
+    public static bool TryShallowCloneForType(object value, Type typeArgument, out object? result)
     {
         result = null;
 
-        if (value is null || !TryCreateCloneInterface(typeof(IShallowCloneable<>), typeArgument, value.GetType(), out _))
+        if (!TryCreateCloneInterface(typeof(IShallowCloneable<>), typeArgument, value.GetType(), out _))
             return false;
 
         if (!TryEnterShallowClone(value))
@@ -129,7 +129,7 @@ internal static class InterfaceCloneDispatch
 
         try
         {
-            result = GetShallowCloneMethod(typeArgument!).Invoke(value, null);
+            result = GetShallowCloneMethod(typeArgument).Invoke(value, null);
             return true;
         }
         finally
@@ -138,12 +138,9 @@ internal static class InterfaceCloneDispatch
         }
     }
 
-    private static bool TryCreateCloneInterface(Type openInterfaceType, Type? typeArgument, Type valueType, out Type? interfaceType)
+    private static bool TryCreateCloneInterface(Type openInterfaceType, Type typeArgument, Type valueType, out Type? interfaceType)
     {
         interfaceType = null;
-
-        if (typeArgument is null)
-            return false;
 
         try
         {
@@ -164,9 +161,9 @@ internal static class InterfaceCloneDispatch
     /// Used at cloner-generation time to avoid skipping otherwise-safe fields whose
     /// custom implementation must still be honored.
     /// </summary>
-    internal static bool ImplementsSelfDeepCloneable(Type? type)
+    internal static bool ImplementsSelfDeepCloneable(Type type)
     {
-        if (type is null || type.IsPointer || type.IsByRef)
+        if (type.IsPointer || type.IsByRef)
             return false;
 
         try
@@ -194,10 +191,10 @@ internal static class InterfaceCloneDispatch
     private static bool TryEnterDeepClone(object value)
         => (_deepCloneInProgress ??= new HashSet<object>(ReferenceEqualityComparer.Instance)).Add(value);
 
-    private static void ExitDeepClone(object value) => _deepCloneInProgress?.Remove(value);
+    private static void ExitDeepClone(object value) => _deepCloneInProgress!.Remove(value);
 
     private static bool TryEnterShallowClone(object value)
         => (_shallowCloneInProgress ??= new HashSet<object>(ReferenceEqualityComparer.Instance)).Add(value);
 
-    private static void ExitShallowClone(object value) => _shallowCloneInProgress?.Remove(value);
+    private static void ExitShallowClone(object value) => _shallowCloneInProgress!.Remove(value);
 }

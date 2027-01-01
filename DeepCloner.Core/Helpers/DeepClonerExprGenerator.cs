@@ -165,7 +165,7 @@ internal static class DeepClonerExprGenerator
 
     private static object GenerateProcessArrayMethod(Type type)
     {
-        var elementType = type.GetElementType();
+        var elementType = type.GetElementType()!;
         var rank = type.GetArrayRank();
 
         MethodInfo methodInfo;

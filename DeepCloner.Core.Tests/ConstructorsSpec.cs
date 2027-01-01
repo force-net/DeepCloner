@@ -32,7 +32,7 @@ public class ConstructorsSpec
             // does not throw here
         }
 
-        public override bool Equals(object obj) => throw new Exception();
+        public override bool Equals(object? obj) => throw new Exception();
 
         public override int GetHashCode() => throw new Exception();
 

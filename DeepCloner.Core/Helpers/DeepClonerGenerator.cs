@@ -33,7 +33,7 @@ internal static class DeepClonerGenerator
         if (obj == null)
             return null;
 
-        var cloner = (Func<object, DeepCloneState, object>)DeepClonerCache.GetOrAddClass(obj.GetType(), t => GenerateCloner(t, true));
+        var cloner = (Func<object, DeepCloneState, object>?)DeepClonerCache.GetOrAddClass(obj.GetType(), t => GenerateCloner(t, true));
 
         // null -> should return same type
         if (cloner == null)
@@ -65,7 +65,7 @@ internal static class DeepClonerGenerator
             return honored;
         }
 
-        var cloner = (Func<object, DeepCloneState, object>)DeepClonerCache.GetOrAddClass(obj.GetType(), t => GenerateCloner(t, true));
+        var cloner = (Func<object, DeepCloneState, object>?)DeepClonerCache.GetOrAddClass(obj.GetType(), t => GenerateCloner(t, true));
 
         // safe object
         if (cloner == null)
@@ -107,16 +107,11 @@ internal static class DeepClonerGenerator
         // Honor IDeepCloneable<T> struct implementations before the safe-type
         // shortcut below: a custom implementation wins even for otherwise-safe structs.
         if (InterfaceCloneDispatch.TryDeepClone(obj, out var honored))
-            return honored;
+            return honored!;
 
-        // no loops, no nulls, no inheritance
-        var cloner = GetClonerForValueType<T>();
-
-        // safe ojbect
-        if (cloner == null)
-            return obj;
-
-        return cloner(obj, state);
+        // no loops, no nulls, no inheritance; the cached struct cloner is never null
+        // (GenerateCloner only returns null for safe reference types cloned as object)
+        return GetClonerForValueType<T>()(obj, state);
     }
 
     // when we can't use code generation, we can use these methods
@@ -166,7 +161,7 @@ internal static class DeepClonerGenerator
         var lb1 = obj.GetLowerBound(0);
         var lb2 = obj.GetLowerBound(1);
         if (lb1 != 0 || lb2 != 0)
-            return (T[,]) CloneAbstractArrayInternal(obj, state);
+            return (T[,])CloneAbstractArrayInternal(obj, state)!;
 
         var l1 = obj.GetLength(0);
         var l2 = obj.GetLength(1);
@@ -206,7 +201,7 @@ internal static class DeepClonerGenerator
         var lowerBounds = Enumerable.Range(0, rank).Select(obj.GetLowerBound).ToArray();
         var idxes = Enumerable.Range(0, rank).Select(obj.GetLowerBound).ToArray();
 
-        var elementType = obj.GetType().GetElementType();
+        var elementType = obj.GetType().GetElementType()!;
         var outArray = Array.CreateInstance(elementType, lengths, lowerBounds);
 
         state.AddKnownRef(obj, outArray);
@@ -260,7 +255,7 @@ internal static class DeepClonerGenerator
         }
     }
 
-    internal static Func<T, DeepCloneState, T> GetClonerForValueType<T>() => (Func<T, DeepCloneState, T>)DeepClonerCache.GetOrAddStructAsObject(typeof(T), t => GenerateCloner(t, false));
+    internal static Func<T, DeepCloneState, T> GetClonerForValueType<T>() => (Func<T, DeepCloneState, T>)DeepClonerCache.GetOrAddStructAsObject(typeof(T), t => GenerateCloner(t, false))!;
 
     private static object? GenerateCloner(Type t, bool asObject)
     {
@@ -283,8 +278,7 @@ internal static class DeepClonerGenerator
             throw new InvalidOperationException("It is forbidden to clone strings");
         var cloner = (Func<object, object, DeepCloneState, object>)(isDeep
             ? DeepClonerCache.GetOrAddDeepClassTo(type, t => ClonerToExprGenerator.GenerateClonerInternal(t, true))
-            : DeepClonerCache.GetOrAddShallowClassTo(type, t => ClonerToExprGenerator.GenerateClonerInternal(t, false)));
-        if (cloner == null) return objTo;
+            : DeepClonerCache.GetOrAddShallowClassTo(type, t => ClonerToExprGenerator.GenerateClonerInternal(t, false)))!;
         return cloner(objFrom, objTo, new DeepCloneState());
     }
 }

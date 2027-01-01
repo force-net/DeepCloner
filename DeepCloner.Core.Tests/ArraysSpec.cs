@@ -32,7 +32,7 @@ public class ArraysSpec
         Assert.That(cloned.Length, Is.EqualTo(3));
         Assert.That(cloned, Is.EqualTo(arr).AsCollection);
         // strings should not be copied
-        Assert.That(ReferenceEquals(arr[1], cloned[1]), Is.True);
+        Assert.That(ReferenceEquals(arr[1], cloned![1]), Is.True);
 
         arr = ["1", "2", "3", "4"];
         cloned = arr.DeepClone();
@@ -53,10 +53,10 @@ public class ArraysSpec
         // checking that cached object correctly clones arrays of different length
         var arr = (object)new[] { "1", "2", "3" };
         var cloned = arr.DeepClone() as string[];
-        Assert.That(cloned.Length, Is.EqualTo(3));
+        Assert.That(cloned!.Length, Is.EqualTo(3));
         Assert.That(cloned, Is.EqualTo((string[])arr).AsCollection);
         // strings should not be copied
-        Assert.That(ReferenceEquals(((string[])arr)[1], cloned[1]), Is.True);
+        Assert.That(ReferenceEquals(((string[])arr)[1], cloned![1]), Is.True);
     }
 
     [Test]
@@ -130,7 +130,7 @@ public class ArraysSpec
     [Test]
     public void NullArray_hould_Be_Cloned()
     {
-        var arr = new C1[] { null, null };
+        var arr = new C1[] { null!, null! };
         var cloned = arr.DeepClone();
         Assert.That(cloned.Length, Is.EqualTo(2));
         Assert.That(cloned[0], Is.Null);
@@ -182,7 +182,7 @@ public class ArraysSpec
         Assert.That(cloned.Length, Is.EqualTo(5));
         // lot of objects for checking reference dictionary optimization
         Assert.That(ReferenceEquals(arr[0], cloned[0]), Is.False);
-        Assert.That(ReferenceEquals(cloned[0], cloned[1]), Is.True);
+        Assert.That(ReferenceEquals(cloned[0], cloned![1]), Is.True);
         Assert.That(ReferenceEquals(cloned[1], cloned[2]), Is.True);
         Assert.That(ReferenceEquals(cloned[1], cloned[3]), Is.True);
         Assert.That(ReferenceEquals(cloned[1], cloned[4]), Is.True);
@@ -190,9 +190,9 @@ public class ArraysSpec
 
     public class AC
     {
-        public int[] A { get; set; }
+        public int[] A { get; set; } = null!;
 
-        public int[] B { get; set; }
+        public int[] B { get; set; } = null!;
     }
 
     [Test]

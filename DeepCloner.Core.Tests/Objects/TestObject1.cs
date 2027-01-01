@@ -24,7 +24,7 @@ public class TestObject1
 
     public char Char { get; set; }
 
-    public string String { get; set; }
+    public string String { get; set; } = null!;
 
     public DateTime DateTime { get; set; }
 

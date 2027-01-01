@@ -351,7 +351,8 @@ public class DeepCloneableGenerator : IIncrementalGenerator
                 ? DeepCloneFieldKind.StatefulHelper
                 : DeepCloneFieldKind.Interface;
 
-        if (fieldType.IsValueType || fieldType.TypeKind is TypeKind.Pointer or TypeKind.FunctionPointer)
+        // Function pointer types are value types, so IsValueType already covers them.
+        if (fieldType.IsValueType || fieldType.TypeKind is TypeKind.Pointer)
             return DeepCloneFieldKind.CopyAsIs;
 
         if (IsSafeReferenceType(fieldType))
@@ -536,7 +537,7 @@ public class DeepCloneableGenerator : IIncrementalGenerator
 
         var namespaceParts = new List<string>();
 
-        for (var current = type.ContainingNamespace; current is not null && !current.IsGlobalNamespace; current = current.ContainingNamespace)
+        for (var current = type.ContainingNamespace; !current.IsGlobalNamespace; current = current.ContainingNamespace)
             namespaceParts.Add(current.Name);
 
         namespaceParts.Reverse();
@@ -627,9 +628,8 @@ public class DeepCloneableGenerator : IIncrementalGenerator
 
     private static string GetHintName(string fullyQualifiedTypeName)
     {
-        var name = fullyQualifiedTypeName.StartsWith("global::", StringComparison.Ordinal)
-            ? fullyQualifiedTypeName.Substring("global::".Length)
-            : fullyQualifiedTypeName;
+        // FullyQualifiedFormat always prefixes the name with "global::".
+        var name = fullyQualifiedTypeName.Substring("global::".Length);
 
         var hintName = new StringBuilder(name.Length);
 

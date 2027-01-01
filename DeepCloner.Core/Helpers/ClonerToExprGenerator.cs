@@ -98,9 +98,7 @@ internal static class ClonerToExprGenerator
 
         var funcType = typeof(Func<,,,>).MakeGenericType(methodType, methodType, typeof(DeepCloneState), methodType);
 
-        var blockParams = new List<ParameterExpression>();
-        if (from != fromLocal) blockParams.Add(fromLocal);
-        if (to != toLocal) blockParams.Add(toLocal);
+        var blockParams = new List<ParameterExpression> { fromLocal, toLocal };
 
         return Expression.Lambda(funcType, Expression.Block(blockParams, expressionList), from, to, state).Compile();
     }
@@ -166,10 +164,8 @@ internal static class ClonerToExprGenerator
         return objTo;
     }
 
-    internal static T[]? Clone1DimArrayStructInternal<T>(T[]? objFrom, T[]? objTo, DeepCloneState state)
+    internal static T[] Clone1DimArrayStructInternal<T>(T[] objFrom, T[] objTo, DeepCloneState state)
     {
-        // not null from called method, but will check it anyway
-        if (objFrom == null || objTo == null) return null;
         var l = Math.Min(objFrom.Length, objTo.Length);
         state.AddKnownRef(objFrom, objTo);
         for (var i = 0; i < l; i++)
@@ -178,10 +174,8 @@ internal static class ClonerToExprGenerator
         return objTo;
     }
 
-    internal static T[]? Clone1DimArrayClassInternal<T>(T[]? objFrom, T[]? objTo, DeepCloneState state)
+    internal static T[] Clone1DimArrayClassInternal<T>(T[] objFrom, T[] objTo, DeepCloneState state)
     {
-        // not null from called method, but will check it anyway
-        if (objFrom == null || objTo == null) return null;
         var l = Math.Min(objFrom.Length, objTo.Length);
         state.AddKnownRef(objFrom, objTo);
         for (var i = 0; i < l; i++)
@@ -190,13 +184,11 @@ internal static class ClonerToExprGenerator
         return objTo;
     }
 
-    internal static T[,]? Clone2DimArrayInternal<T>(T[,]? objFrom, T[,]? objTo, DeepCloneState state, bool isDeep)
+    internal static T[,] Clone2DimArrayInternal<T>(T[,] objFrom, T[,] objTo, DeepCloneState state, bool isDeep)
     {
-        // not null from called method, but will check it anyway
-        if (objFrom == null || objTo == null) return null;
         if (objFrom.GetLowerBound(0) != 0 || objFrom.GetLowerBound(1) != 0
                                           || objTo.GetLowerBound(0) != 0 || objTo.GetLowerBound(1) != 0)
-            return (T[,]) CloneAbstractArrayInternal(objFrom, objTo, state, isDeep);
+            return (T[,])CloneAbstractArrayInternal(objFrom, objTo, state, isDeep)!;
 
         var l1 = Math.Min(objFrom.GetLength(0), objTo.GetLength(0));
         var l2 = Math.Min(objFrom.GetLength(1), objTo.GetLength(1));
@@ -234,14 +226,10 @@ internal static class ClonerToExprGenerator
     }
 
     // rare cases, very slow cloning. currently it's ok
-    internal static Array? CloneAbstractArrayInternal(Array? objFrom, Array? objTo, DeepCloneState state, bool isDeep)
+    internal static Array CloneAbstractArrayInternal(Array objFrom, Array objTo, DeepCloneState state, bool isDeep)
     {
-        // not null from called method, but will check it anyway
-        if (objFrom == null || objTo == null) return null;
         var rank = objFrom.Rank;
 
-        if (objTo.Rank != rank)
-            throw new InvalidOperationException("Invalid rank of target array");
         var lowerBoundsFrom = Enumerable.Range(0, rank).Select(objFrom.GetLowerBound).ToArray();
         var lowerBoundsTo = Enumerable.Range(0, rank).Select(objTo.GetLowerBound).ToArray();
         var lengths = Enumerable.Range(0, rank).Select(x => Math.Min(objFrom.GetLength(x), objTo.GetLength(x))).ToArray();

@@ -32,7 +32,7 @@ public class ShallowClonerSpec
 
     private class C1
     {
-        public object X { get; set; }
+        public object X { get; set; } = null!;
     }
 
     [Test]
@@ -124,7 +124,7 @@ public class ShallowClonerSpec
     [Test]
     public void Primitive_Should_Be_Cloned()
     {
-        Assert.That(((object)null).ShallowClone(), Is.Null);
+        Assert.That(((object?)null).ShallowClone(), Is.Null);
         Assert.That(3.ShallowClone(), Is.EqualTo(3));
     }
 

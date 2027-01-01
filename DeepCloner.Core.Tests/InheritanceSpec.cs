@@ -14,7 +14,7 @@ public class InheritanceSpec
         public int Y;
 
         [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:FieldsMustBePrivate", Justification = "Reviewed. Suppression is OK here.")]
-        public object O; // make it not safe
+        public object O = null!; // make it not safe
 
         public void Dispose()
         {
@@ -38,7 +38,7 @@ public class InheritanceSpec
         public int Y { get; set; }
 
         [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:FieldsMustBePrivate", Justification = "Reviewed. Suppression is OK here.")]
-        public object O; // make it not safe
+        public object O = null!; // make it not safe
 
         public void Dispose()
         {
@@ -56,7 +56,11 @@ public class InheritanceSpec
 
     public struct S1 : IDisposable
     {
-        public C1 X { get; set; }
+        public S1()
+        {
+        }
+
+        public C1 X { get; set; } = null!;
 
         public int F;
 
@@ -76,7 +80,7 @@ public class InheritanceSpec
 
     public class C3
     {
-        public C1 X { get; set; }
+        public C1 X { get; set; } = null!;
     }
 
     [Test]
@@ -238,19 +242,19 @@ public class InheritanceSpec
     public class Unsafe1 : Safe1
     {
         [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:FieldsMustBePrivate", Justification = "Reviewed. Suppression is OK here.")]
-        public object X;
+        public object X = null!;
     }
 
     public class V1
     {
         [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:FieldsMustBePrivate", Justification = "Reviewed. Suppression is OK here.")]
-        public Safe1 Safe;
+        public Safe1 Safe = null!;
     }
 
     public class V2
     {
         [SuppressMessage("StyleCop.CSharp.MaintainabilityRules", "SA1401:FieldsMustBePrivate", Justification = "Reviewed. Suppression is OK here.")]
-        public Safe1 Safe;
+        public Safe1 Safe = null!;
 
         public V2(string x)
         {

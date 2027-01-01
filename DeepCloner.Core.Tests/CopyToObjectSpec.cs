@@ -7,9 +7,9 @@ public class CopyToObjectSpec
     {
         public int A { get; set; }
 
-        public virtual string B { get; set; }
+        public virtual string B { get; set; } = null!;
 
-        public byte[] C { get; set; }
+        public byte[] C { get; set; } = null!;
     }
 
     public class C2 : C1
@@ -23,9 +23,9 @@ public class CopyToObjectSpec
 
     public class C3
     {
-        public C1 A { get; set; }
+        public C1 A { get; set; } = null!;
 
-        public C1 B { get; set; }
+        public C1 B { get; set; } = null!;
     }
 
     public interface I1

@@ -2,7 +2,7 @@
 
 internal static class ShallowClonerGenerator
 {
-    public static T? CloneObject<T>(T obj)
+    public static T? CloneObject<T>(T? obj)
     {
         // Honor a user IShallowCloneable<T> implementation on the root object itself:
         // first for the static type T, then (for values statically typed as

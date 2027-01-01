@@ -1,10 +1,13 @@
+using JetBrains.Annotations;
+
 namespace DeepCloner.Core;
 
 /// <summary>
 /// A contract for an object that can shallow-clone itself into a specific shape.
 /// </summary>
 /// <typeparam name="T">The resulting shallow clone type.</typeparam>
-public interface IShallowCloneable<T>
+[PublicAPI]
+public interface IShallowCloneable<out T>
 {
     /// <summary>
     /// Shallow-clones the object.

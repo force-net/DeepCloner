@@ -110,7 +110,7 @@ public class SpecificScenariosTest
     {
         public static int Counter;
 
-        private readonly LazyRef<object> _lazyValue = new LazyRef<object>(() => (object)(++Counter).ToString(CultureInfo.InvariantCulture));
+        private readonly LazyRef<object> _lazyValue = new LazyRef<object>(() => (++Counter).ToString(CultureInfo.InvariantCulture));
 
         public string GetValue() => _lazyValue.Value.ToString();
     }
@@ -119,10 +119,10 @@ public class SpecificScenariosTest
     public class Currency
     {
         [Key]
-        public string CurrencyCode { get; set; }
+        public string CurrencyCode { get; set; } = null!;
 
         [Column]
-        public string Name { get; set; }
+        public string Name { get; set; } = null!;
     }
 
     public class AdventureContext : DbContext
@@ -209,8 +209,8 @@ public class SpecificScenariosTest
 #endif
     public sealed class LazyRef<T>
     {
-        private Func<T> _initializer;
-        private T _value;
+        private Func<T>? _initializer;
+        private T _value = default!;
 
         /// <summary>
         ///     This API supports the Entity Framework Core infrastructure and is not intended to be used

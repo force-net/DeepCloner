@@ -80,7 +80,7 @@ public class SimpleObjectSpec
 
     public class C1
     {
-        public C2 C { get; set; }
+        public C2 C { get; set; } = null!;
     }
 
     public class C2
@@ -89,7 +89,7 @@ public class SimpleObjectSpec
 
     public class C3
     {
-        public string X { get; set; }
+        public string X { get; set; } = null!;
     }
 
     [Test]
@@ -131,7 +131,7 @@ public class SimpleObjectSpec
         Assert.That(ReferenceEquals("y".DeepClone(), "y"), Is.True);
         Assert.That(DateTime.MinValue.DeepClone(), Is.EqualTo(DateTime.MinValue));
         Assert.That(AttributeTargets.Delegate.DeepClone(), Is.EqualTo(AttributeTargets.Delegate));
-        Assert.That(((object)null).DeepClone(), Is.Null);
+        Assert.That(((object?)null).DeepClone(), Is.Null);
         var obj = new object();
         Assert.That(obj.DeepClone(), Is.Not.Null);
         Assert.That(true.DeepClone(), Is.True);
@@ -225,7 +225,7 @@ public class SimpleObjectSpec
         public virtual int B { get; set; }
 
         // not safe
-        public object X { get; set; }
+        public object X { get; set; } = null!;
     }
 
     public class VirtualClass2 : VirtualClass1
@@ -244,8 +244,8 @@ public class SimpleObjectSpec
         var clone = v1.DeepClone() as VirtualClass2;
         v2.B = 0;
         v2.A = 0;
-        Assert.That(clone.B, Is.EqualTo(2));
-        Assert.That(clone.A, Is.EqualTo(3));
+        Assert.That(clone!.B, Is.EqualTo(2));
+        Assert.That(clone!.A, Is.EqualTo(3));
     }
 
     [Test(Description = "DBNull is compared by value, so, we don't need to clone it")]
@@ -295,7 +295,7 @@ public class SimpleObjectSpec
     {
         var c = new Readonly1("Z").DeepClone();
         Assert.That(c.X, Is.EqualTo("Z"));
-        Assert.That(typeof(Readonly1).GetField("X").IsInitOnly, Is.True);
+        Assert.That(typeof(Readonly1).GetField("X")!.IsInitOnly, Is.True);
     }
 
     [Test]

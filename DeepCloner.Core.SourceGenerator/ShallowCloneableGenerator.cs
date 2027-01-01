@@ -349,9 +349,8 @@ public class ShallowCloneableGenerator : IIncrementalGenerator
 
     private static string GetHintName(string fullyQualifiedTypeName)
     {
-        var name = fullyQualifiedTypeName.StartsWith("global::", StringComparison.Ordinal)
-            ? fullyQualifiedTypeName.Substring("global::".Length)
-            : fullyQualifiedTypeName;
+        // FullyQualifiedFormat always prefixes the name with "global::".
+        var name = fullyQualifiedTypeName.Substring("global::".Length);
 
         var hintName = new StringBuilder(name.Length);
 

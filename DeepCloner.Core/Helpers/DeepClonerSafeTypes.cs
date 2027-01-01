@@ -48,7 +48,7 @@ internal static class DeepClonerSafeTypes
                 Type.GetType("System.RuntimeTypeHandle"),
                 StringComparer.InvariantCulture.GetType(),
                 StringComparer.InvariantCultureIgnoreCase.GetType(),
-            }) KnownTypes.TryAdd(x, true);
+            }) KnownTypes.TryAdd(x!, true); // all listed types exist on every supported runtime
     }
 
     private static bool CanReturnSameType(Type type, HashSet<Type>? processingTypes)
@@ -103,12 +103,6 @@ internal static class DeepClonerSafeTypes
         }
 
         if (type.FullName.StartsWith("System.RuntimeType"))
-        {
-            KnownTypes.TryAdd(type, true);
-            return true;
-        }
-
-        if (type.FullName.StartsWith("System.Reflection.") && Equals(type.GetTypeInfo().Assembly, typeof(PropertyInfo).GetTypeInfo().Assembly))
         {
             KnownTypes.TryAdd(type, true);
             return true;

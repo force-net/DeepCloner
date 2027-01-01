@@ -27,7 +27,7 @@ public abstract class ShallowObjectCloner
 
         static ShallowSafeObjectCloner()
         {
-            var methodInfo = typeof(object).GetPrivateMethod(nameof(MemberwiseClone));
+            var methodInfo = typeof(object).GetPrivateMethod(nameof(MemberwiseClone))!;
             var p = Expression.Parameter(typeof(object));
             var mce = Expression.Call(p, methodInfo);
             _cloneFunc = Expression.Lambda<Func<object, object>>(mce, p).Compile();
