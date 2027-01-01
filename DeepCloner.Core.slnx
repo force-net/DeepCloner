@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/Docs/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="DeepCloner.Core.Generator.Tests/DeepCloner.Core.Generator.Tests.csproj" />
+  <Project Path="DeepCloner.Core.SourceGenerator/DeepCloner.Core.SourceGenerator.csproj" />
+  <Project Path="DeepCloner.Core.Tests/DeepCloner.Core.Tests.csproj" />
+  <Project Path="DeepCloner.Core/DeepCloner.Core.csproj" />
+</Solution>

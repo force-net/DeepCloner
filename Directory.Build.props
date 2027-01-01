@@ -1,0 +1,28 @@
+<Project>
+  <PropertyGroup>
+    <!-- Build Metadata -->
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Package Metadata -->
+    <Authors>Adrian Mos</Authors>
+    <Company>Mos A Adrian PFA</Company>
+    <Product>IX Libraries</Product>
+    <Copyright>Adrian Mos, 2024-2026</Copyright>
+    <PackageProjectUrl>https://github.com/adimosh/DeepCloner</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/adimosh/DeepCloner.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <NeutralLanguage>en</NeutralLanguage>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+  <PropertyGroup>
+    <!-- Common build properties -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>14</LangVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)'=='net462'">
+    <!-- Old framework definition -->
+    <DefineConstants>$(DefineConstants);OLDFRAMEWORK</DefineConstants>
+  </PropertyGroup>
+</Project>
