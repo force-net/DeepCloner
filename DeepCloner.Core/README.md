@@ -150,9 +150,19 @@ public class Person : IDeepCloneable<Person>
 
 Or let the companion source generator write such implementations for you — see
 [DeepCloner.Core.SourceGenerator](https://github.com/adimosh/DeepCloner/blob/develop/DeepCloner.Core.SourceGenerator/README.md).
-Note that the runtime extension methods above clone by internal structure and do
-**not** call your `DeepClone()` implementation; the source generator, on the other
-hand, delegates to `DeepClone()` for fields whose type implements the interface.
+
+The runtime extension methods honor these interfaces whenever they clone: if the
+object being cloned — the root object, a field value, or an array element —
+implements `IDeepCloneable<T>` for the relevant declared type, its `DeepClone()`
+is called and its result used (likewise `IShallowCloneable<T>` for
+`ShallowClone()`). Honored results are registered in the clone graph, so shared
+references stay shared and are cloned only once; a custom implementation wins
+even over the safe-type shortcut below. As a safety net, if your `DeepClone()`
+delegates back to `DeepClonerExtensions.DeepClone(this)` (as in the example
+above), the reentrant inner call automatically falls back to structural cloning
+instead of recursing — but note that crossing into a custom implementation
+starts a fresh clone graph, so cycle identity *through* custom implementations
+is the implementation's own responsibility.
 
 ## Details and use cases
 

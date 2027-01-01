@@ -4,6 +4,17 @@ internal static class ShallowClonerGenerator
 {
     public static T? CloneObject<T>(T obj)
     {
+        // Honor a user IShallowCloneable<T> implementation on the root object itself:
+        // first for the static type T, then (for values statically typed as
+        // object/interfaces) for the runtime type's self-interface. Reentrant
+        // delegations to this method from within such an implementation decline
+        // honoring and fall through to the MemberwiseClone path below.
+        if (InterfaceCloneDispatch.TryShallowClone(obj, out var honored))
+            return honored;
+
+        if (obj is not null && InterfaceCloneDispatch.TryShallowCloneForType(obj, obj.GetType(), out var honoredForRuntimeType))
+            return (T?)honoredForRuntimeType;
+
         // this is faster than typeof(T).IsValueType
         if (obj is ValueType)
         {

@@ -4,6 +4,15 @@ internal static class DeepClonerGenerator
 {
     public static T? CloneObject<T>(T? obj)
     {
+        // Honor a user implementation on the root object itself. The static-T check
+        // also covers values seen as object/interfaces: IDeepCloneable<out T> is
+        // covariant, so a self-implementing runtime type matches any static type it
+        // is assignable to. Reentrant delegations to this method from within such
+        // an implementation decline honoring and fall through to the structural
+        // clone below.
+        if (InterfaceCloneDispatch.TryDeepClone(obj, out var honored))
+            return honored;
+
         if (obj is ValueType)
         {
             var type = obj.GetType();
@@ -38,22 +47,68 @@ internal static class DeepClonerGenerator
         if (obj == null)
             return null;
 
+        // loop first: an object whose clone is already known (structural or honored)
+        // must be returned without invoking anything again.
+        var knownRef = state.GetKnownRef(obj);
+        if (knownRef != null)
+            return knownRef;
+
+        // Honor IDeepCloneable<runtime type> implementations for nested values whose
+        // declared field type is not known at this call site (abstract array
+        // elements, clone-to internals). The declared-type check lives in
+        // CloneClassFieldInternal below.
+        if (InterfaceCloneDispatch.TryDeepCloneForType(obj, obj.GetType(), out var honored))
+        {
+            if (honored != null)
+                state.AddKnownRef(obj, honored);
+
+            return honored;
+        }
+
         var cloner = (Func<object, DeepCloneState, object>)DeepClonerCache.GetOrAddClass(obj.GetType(), t => GenerateCloner(t, true));
 
         // safe object
         if (cloner == null)
             return obj;
 
-        // loop
+        return cloner(obj, state);
+    }
+
+    /// <summary>
+    /// Clones a nested class-typed field/element, honoring
+    /// <c>IDeepCloneable&lt;TField&gt;</c> when the value implements it for the
+    /// declared field type; otherwise falls back to <see cref="CloneClassInternal"/>
+    /// (which itself honors <c>IDeepCloneable&lt;runtime type&gt;</c>). The honored
+    /// result is registered in <paramref name="state"/> so shared/cyclic references
+    /// through honored objects are preserved within this root operation.
+    /// </summary>
+    internal static TField? CloneClassFieldInternal<TField>(TField? obj, DeepCloneState state)
+    {
+        if (obj is null)
+            return default;
+
         var knownRef = state.GetKnownRef(obj);
         if (knownRef != null)
-            return knownRef;
+            return (TField)knownRef;
 
-        return cloner(obj, state);
+        if (InterfaceCloneDispatch.TryDeepClone(obj, out var honored))
+        {
+            if (honored != null)
+                state.AddKnownRef(obj, honored);
+
+            return honored;
+        }
+
+        return (TField?)CloneClassInternal(obj, state);
     }
 
     internal static T CloneStructInternal<T>(T obj, DeepCloneState state) // where T : struct
     {
+        // Honor IDeepCloneable<T> struct implementations before the safe-type
+        // shortcut below: a custom implementation wins even for otherwise-safe structs.
+        if (InterfaceCloneDispatch.TryDeepClone(obj, out var honored))
+            return honored;
+
         // no loops, no nulls, no inheritance
         var cloner = GetClonerForValueType<T>();
 
@@ -81,9 +136,8 @@ internal static class DeepClonerGenerator
         var l = obj.Length;
         var outArray = new T[l];
         state.AddKnownRef(obj, outArray);
-        var cloner = GetClonerForValueType<T>();
         for (var i = 0; i < l; i++)
-            outArray[i] = cloner(obj[i], state);
+            outArray[i] = CloneStructInternal<T>(obj[i], state);
 
         return outArray;
     }
@@ -96,7 +150,7 @@ internal static class DeepClonerGenerator
         var outArray = new T[l];
         state.AddKnownRef(obj, outArray);
         for (var i = 0; i < l; i++)
-            outArray[i] = (T)CloneClassInternal(obj[i], state);
+            outArray[i] = CloneClassFieldInternal<T>(obj[i], state)!;
 
         return outArray;
     }
@@ -118,7 +172,7 @@ internal static class DeepClonerGenerator
         var l2 = obj.GetLength(1);
         var outArray = new T[l1, l2];
         state.AddKnownRef(obj, outArray);
-        if (DeepClonerSafeTypes.CanReturnSameObject(typeof(T)))
+        if (DeepClonerSafeTypes.CanReturnSameObject(typeof(T)) && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(typeof(T)))
         {
             Array.Copy(obj, outArray, obj.Length);
             return outArray;
@@ -126,16 +180,15 @@ internal static class DeepClonerGenerator
 
         if (typeof(T).IsValueType())
         {
-            var cloner = GetClonerForValueType<T>();
             for (var i = 0; i < l1; i++)
                 for (var k = 0; k < l2; k++)
-                    outArray[i, k] = cloner(obj[i, k], state);
+                    outArray[i, k] = CloneStructInternal<T>(obj[i, k], state);
         }
         else
         {
             for (var i = 0; i < l1; i++)
                 for (var k = 0; k < l2; k++)
-                    outArray[i, k] = (T)CloneClassInternal(obj[i, k], state);
+                    outArray[i, k] = CloneClassFieldInternal<T>(obj[i, k], state)!;
         }
 
         return outArray;
@@ -162,7 +215,7 @@ internal static class DeepClonerGenerator
         if (lengths.Any(x => x == 0))
             return outArray;
 
-        if (DeepClonerSafeTypes.CanReturnSameObject(elementType))
+        if (DeepClonerSafeTypes.CanReturnSameObject(elementType) && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(elementType))
         {
             Array.Copy(obj, outArray, obj.Length);
             return outArray;
@@ -171,7 +224,25 @@ internal static class DeepClonerGenerator
         var ofs = rank - 1;
         while (true)
         {
-            outArray.SetValue(CloneClassInternal(obj.GetValue(idxes), state), idxes);
+            var sourceElement = obj.GetValue(idxes);
+            object? clonedElement;
+
+            // Declared element type is only known at runtime here; honor
+            // IDeepCloneable<elementType> before the runtime-type fallback inside
+            // CloneClassInternal.
+            if (InterfaceCloneDispatch.TryDeepCloneForType(sourceElement, elementType, out var honoredElement))
+            {
+                if (honoredElement != null && sourceElement != null)
+                    state.AddKnownRef(sourceElement, honoredElement);
+
+                clonedElement = honoredElement;
+            }
+            else
+            {
+                clonedElement = CloneClassInternal(sourceElement, state);
+            }
+
+            outArray.SetValue(clonedElement, idxes);
             idxes[ofs]++;
 
             if (idxes[ofs] >= lowerBounds[ofs] + lengths[ofs])

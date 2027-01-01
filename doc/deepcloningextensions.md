@@ -84,7 +84,7 @@ var to = (T)from.MemberwiseClone();
 state.AddKnownRef(from, to);                 // register BEFORE descending (cycles)
 foreach field in all declared fields (walked up the hierarchy):
     if (DeepClonerSafeTypes.CanReturnSameObject(field.FieldType)) continue; // baseline already correct
-    to.Field = CloneClassInternal(from.Field, state);            // reference fields
+    to.Field = CloneClassFieldInternal<FieldType>(from.Field, state); // reference fields (honors the interface)
     // or CloneStructInternal<FieldType>(from.Field, state)      // value fields
 return to;
 ```
@@ -222,11 +222,62 @@ Note the asymmetry with the deep cloner: in clone-to mode `readonly` fields use
 setting the value, restoring the attribute), whereas deep cloners use plain
 `FieldInfo.SetValue`. Keep both paths in mind when touching readonly handling.
 
+## Honoring `IDeepCloneable<T>` / `IShallowCloneable<T>`
+
+Whenever the extensions clone a value whose type implements the cloning
+interfaces, the user implementation wins over structural cloning. Dispatch is
+centralized in
+[`InterfaceCloneDispatch`](../DeepCloner.Core/Helpers/InterfaceCloneDispatch.cs):
+
+- **Root:** `DeepClone<T>` first tries `value is IDeepCloneable<T>` (covariance of
+  `IDeepCloneable<out T>` makes this also match values seen as `object`/base
+  types when their runtime type implements its self-interface). `ShallowClone<T>`
+  does the same for `IShallowCloneable<T>`, plus a runtime-type reflection
+  fallback (`IShallowCloneable<T>` is invariant, so the generic check alone would
+  miss `object`-typed values).
+- **Fields (deep):** generated cloners call
+  `CloneClassFieldInternal<FieldType>` for class fields, which checks
+  `IDeepCloneable<FieldType>` for the *declared* field type (polymorphic values
+  included), then falls back to `CloneClassInternal`, which itself honors
+  `IDeepCloneable<runtime type>` via reflection for call sites without a declared
+  type (clone-to abstract arrays). Struct fields go through
+  `CloneStructInternal<T>`, which honors `IDeepCloneable<T>` *before* the
+  safe-type shortcut — including otherwise-safe structs, which the expression
+  generators therefore no longer skip when they implement the interface
+  (`ImplementsSelfDeepCloneable` at cloner-generation time). Array elements take
+  the same paths (1-D/2-D helpers use the declared element type; abstract arrays
+  check the declared element type at runtime first).
+- **Clone-to:** deep clone-to honors interfaces on fields/elements exactly like
+  deep cloning (the honored result is written onto the existing target, through
+  `ForceSetField` for readonly fields). The root of a clone-to operation is
+  *never* honored — its contract is to copy onto the given target. Shallow
+  clone-to never honors (it copies references as-is by definition).
+- **Registration:** honored results are registered in the current
+  `DeepCloneState` (before any further field cloning), so a shared honored
+  object is `DeepClone()`d once and reused, and cycles back to already-cloned
+  objects return the known clone. A custom result of `null` or `this` is used
+  as-is. Custom exceptions propagate.
+- **Reentrancy guard:** honored calls are tracked in a `[ThreadStatic]`
+  reference-identity set. If the same object re-enters `DeepClone()` while its
+  own implementation is executing — the documented delegation pattern
+  `DeepClone() => DeepClonerExtensions.DeepClone(this)` — honoring is declined
+  for the inner call and structural cloning takes over, so delegation works
+  instead of recursing forever. Struct values are guarded by their boxed
+  identity, which does not reliably detect reentry across boxes; struct
+  implementations must clone manually rather than delegate on `this`.
+
+`ShallowClone()` honors only `IShallowCloneable<T>` (at the root; shallow
+cloning has no per-field traversal), and deep cloning never honors
+`IShallowCloneable<T>` — the two interface families are not interchangeable.
+
 ## Thread-safety summary
 
 - Cloner caches: `ConcurrentDictionary` + per-type lock during generation;
   compiled cloners are stateless and safe to invoke concurrently.
 - `DeepCloneState` instances are per-operation and must not be shared.
+- The interface-honoring reentrancy guard is `[ThreadStatic]` reference-identity
+  sets (one per clone kind); entries exist only for the duration of a custom
+  `DeepClone()`/`ShallowClone()` call on that thread.
 - `ForceSetField` serializes attribute toggling on the shared `FieldInfo` with a
   lock (clone-to readonly path only).
 
@@ -243,11 +294,12 @@ setting the value, restoring the attribute), whereas deep cloners use plain
   `readonly` fields (via the mechanisms above); there is no rollback if cloning
   throws part-way (e.g. a user `Equals` is never called, but an out-of-memory or
   stack-overflow during graph traversal can leave a half-copied target).
-- The runtime extension methods do not call user implementations of
-  `IDeepCloneable<T>`/`IShallowCloneable<T>` — they clone structure directly.
-  (The source generators, by contrast, call `DeepClone()` on interface fields.)
-  Implement the interfaces manually only if you also call them yourself or use
-  the generators.
+- Honored custom implementations start a fresh clone graph (they take no
+  `DeepCloneState`), so cycle/shared-reference identity is preserved only up to
+  the boundary where a custom `DeepClone()` takes over (see the honoring section
+  below). Struct implementations cannot be reentrancy-guarded by reference
+  identity (boxing), so a struct `DeepClone()` must not delegate to the extension
+  on itself.
 
 ## Extending or modifying the runtime
 

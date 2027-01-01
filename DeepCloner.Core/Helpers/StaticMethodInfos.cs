@@ -18,6 +18,10 @@ internal static class StaticMethodInfos
             typeof(DeepClonerGenerator).GetMethod(nameof(DeepClonerGenerator.CloneClassInternal),
                                                   BindingFlags.NonPublic | BindingFlags.Static)!;
 
+        internal static MethodInfo CloneClassFieldInternal { get; } =
+            typeof(DeepClonerGenerator).GetMethod(nameof(DeepClonerGenerator.CloneClassFieldInternal),
+                                                  BindingFlags.NonPublic | BindingFlags.Static)!;
+
         internal static MethodInfo MakeFieldCloneMethodInfo(Type fieldType) =>
             fieldType.IsValueType
                 ? CloneStructInternal.MakeGenericMethod(fieldType)

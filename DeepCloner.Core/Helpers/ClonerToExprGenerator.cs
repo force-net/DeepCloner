@@ -59,18 +59,19 @@ internal static class ClonerToExprGenerator
 
         foreach (var fieldInfo in fi)
         {
-            if (isDeepClone && !DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType))
+            if (isDeepClone && (!DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType)
+                || InterfaceCloneDispatch.ImplementsSelfDeepCloneable(fieldInfo.FieldType)))
             {
+                // Class fields honor IDeepCloneable<FieldType> via CloneClassFieldInternal
+                // (deep clone-to only; shallow clone-to assigns fields as-is below).
                 var methodInfo = fieldInfo.FieldType.IsValueType()
                     ? StaticMethodInfos.DeepClonerGeneratorMethods.CloneStructInternal.MakeGenericMethod(fieldInfo.FieldType)
-                    : StaticMethodInfos.DeepClonerGeneratorMethods.CloneClassInternal;
+                    : StaticMethodInfos.DeepClonerGeneratorMethods.CloneClassFieldInternal.MakeGenericMethod(fieldInfo.FieldType);
 
                 var get = Expression.Field(fromLocal, fieldInfo);
 
                 // toLocal.Field = Clone...Internal(fromLocal.Field)
                 var call = (Expression) Expression.Call(methodInfo, get, state);
-                if (!fieldInfo.FieldType.IsValueType())
-                    call = Expression.Convert(call, fieldInfo.FieldType);
 
                 // should handle specially
                 // todo: think about optimization, but it rare case
@@ -127,7 +128,7 @@ internal static class ClonerToExprGenerator
             else
             {
                 var methodName = nameof(Clone1DimArrayClassInternal);
-                if (DeepClonerSafeTypes.CanReturnSameObject(elementType)) methodName = nameof(Clone1DimArraySafeInternal);
+                if (DeepClonerSafeTypes.CanReturnSameObject(elementType) && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(elementType)) methodName = nameof(Clone1DimArraySafeInternal);
                 else if (elementType.IsValueType()) methodName = nameof(Clone1DimArrayStructInternal);
                 var methodInfo = typeof(ClonerToExprGenerator).GetPrivateStaticMethod(methodName)!.MakeGenericMethod(elementType);
                 var callS = Expression.Call(methodInfo, Expression.Convert(from, type), Expression.Convert(to, type), state);
@@ -171,9 +172,8 @@ internal static class ClonerToExprGenerator
         if (objFrom == null || objTo == null) return null;
         var l = Math.Min(objFrom.Length, objTo.Length);
         state.AddKnownRef(objFrom, objTo);
-        var cloner = DeepClonerGenerator.GetClonerForValueType<T>();
         for (var i = 0; i < l; i++)
-            objTo[i] = cloner(objTo[i], state);
+            objTo[i] = DeepClonerGenerator.CloneStructInternal<T>(objFrom[i], state);
 
         return objTo;
     }
@@ -185,7 +185,7 @@ internal static class ClonerToExprGenerator
         var l = Math.Min(objFrom.Length, objTo.Length);
         state.AddKnownRef(objFrom, objTo);
         for (var i = 0; i < l; i++)
-            objTo[i] = (T)DeepClonerGenerator.CloneClassInternal(objFrom[i], state)!;
+            objTo[i] = DeepClonerGenerator.CloneClassFieldInternal<T>(objFrom[i], state)!;
 
         return objTo;
     }
@@ -201,7 +201,7 @@ internal static class ClonerToExprGenerator
         var l1 = Math.Min(objFrom.GetLength(0), objTo.GetLength(0));
         var l2 = Math.Min(objFrom.GetLength(1), objTo.GetLength(1));
         state.AddKnownRef(objFrom, objTo);
-        if ((!isDeep || DeepClonerSafeTypes.CanReturnSameObject(typeof(T)))
+        if ((!isDeep || (DeepClonerSafeTypes.CanReturnSameObject(typeof(T)) && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(typeof(T))))
             && objFrom.GetLength(0) == objTo.GetLength(0)
             && objFrom.GetLength(1) == objTo.GetLength(1))
         {
@@ -219,16 +219,15 @@ internal static class ClonerToExprGenerator
 
         if (typeof(T).IsValueType())
         {
-            var cloner = DeepClonerGenerator.GetClonerForValueType<T>();
             for (var i = 0; i < l1; i++)
                 for (var k = 0; k < l2; k++)
-                    objTo[i, k] = cloner(objFrom[i, k], state);
+                    objTo[i, k] = DeepClonerGenerator.CloneStructInternal<T>(objFrom[i, k], state);
         }
         else
         {
             for (var i = 0; i < l1; i++)
                 for (var k = 0; k < l2; k++)
-                    objTo[i, k] = (T)DeepClonerGenerator.CloneClassInternal(objFrom[i, k], state)!;
+                    objTo[i, k] = DeepClonerGenerator.CloneClassFieldInternal<T>(objFrom[i, k], state)!;
         }
 
         return objTo;

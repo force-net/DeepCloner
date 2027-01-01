@@ -114,19 +114,26 @@ internal static class DeepClonerExprGenerator
 
         foreach (var fieldInfo in fi)
         {
-            if (DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType)) continue;
+            // Safe fields are normally skipped (the MemberwiseClone baseline already
+            // carried them), unless the field type has a custom IDeepCloneable
+            // implementation to honor (possible for safe structs).
+            if (DeepClonerSafeTypes.CanReturnSameObject(fieldInfo.FieldType)
+                && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(fieldInfo.FieldType))
+                continue;
 
+            // Class fields go through CloneClassFieldInternal<FieldType>, which honors
+            // IDeepCloneable<FieldType> implementations on the field value; value
+            // fields go through CloneStructInternal<FieldType> (honoring likewise).
             var methodInfo = fieldInfo.FieldType.IsValueType()
                 ? typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneStructInternal))!
                                              .MakeGenericMethod(fieldInfo.FieldType)
-                : typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneClassInternal))!;
+                : typeof(DeepClonerGenerator).GetPrivateStaticMethod(nameof(DeepClonerGenerator.CloneClassFieldInternal))!
+                                             .MakeGenericMethod(fieldInfo.FieldType);
 
             var get = Expression.Field(fromLocal, fieldInfo);
 
             // toLocal.Field = Clone...Internal(fromLocal.Field)
             var call = (Expression)Expression.Call(methodInfo, get, state);
-            if (!fieldInfo.FieldType.IsValueType())
-                call = Expression.Convert(call, fieldInfo.FieldType);
 
             // should handle specially
             // todo: think about optimization, but it rare case
@@ -179,7 +186,7 @@ internal static class DeepClonerExprGenerator
         else
         {
             var methodName = nameof(DeepClonerGenerator.Clone1DimArrayClassInternal);
-            if (DeepClonerSafeTypes.CanReturnSameObject(elementType)) methodName = nameof(DeepClonerGenerator.Clone1DimArraySafeInternal);
+            if (DeepClonerSafeTypes.CanReturnSameObject(elementType) && !InterfaceCloneDispatch.ImplementsSelfDeepCloneable(elementType)) methodName = nameof(DeepClonerGenerator.Clone1DimArraySafeInternal);
             else if (elementType.IsValueType()) methodName = nameof(DeepClonerGenerator.Clone1DimArrayStructInternal);
             methodInfo = typeof(DeepClonerGenerator).GetPrivateStaticMethod(methodName)!.MakeGenericMethod(elementType);
         }

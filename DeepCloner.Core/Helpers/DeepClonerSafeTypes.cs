@@ -136,7 +136,8 @@ internal static class DeepClonerSafeTypes
         // default comparers should not be cloned due possible comparison EqualityComparer<T>.Default == comparer
         if (type.FullName.Contains("EqualityComparer"))
         {
-            if (type.FullName.StartsWith("System.Collections.Generic.GenericEqualityComparer`")
+            if (type.FullName == "System.Collections.Generic.StringEqualityComparer"
+                || type.FullName.StartsWith("System.Collections.Generic.GenericEqualityComparer`")
                 || type.FullName.StartsWith("System.Collections.Generic.ObjectEqualityComparer`")
                 || type.FullName.StartsWith("System.Collections.Generic.EnumEqualityComparer`")
                 || type.FullName.StartsWith("System.Collections.Generic.NullableEqualityComparer`")

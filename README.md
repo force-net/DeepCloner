@@ -144,6 +144,10 @@ for how the generated code works, its requirements and limitations.
 - Known-safe values (primitives, enums, `string`, `DateTime`, `Guid`, built-in
   comparers, reflection objects, …) are shared rather than cloned; structs composed
   only of safe fields are copied by value; arrays get specialized handling.
+- User implementations of `IDeepCloneable<T>`/`IShallowCloneable<T>` are honored
+  by the runtime extensions (root object, fields and array elements), with a
+  reentrancy guard so implementations delegating back to the extensions fall back
+  to structural cloning instead of recursing.
 - Performance: a `MemberwiseClone` baseline is taken first and only fields that need
   deep cloning are overwritten; per-type cloners are generated once and cached
   (runtime) or emitted at compile time (source generator).

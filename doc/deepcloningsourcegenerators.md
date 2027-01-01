@@ -217,7 +217,7 @@ Key properties:
   | `StatefulHelper` | Field type implements `IDeepCloneable<itself>` **and** is itself generated here (see `IsGeneratedCandidateType`) | `field.DeepClone(state)` (null-guarded for reference types) |
   | `Interface` | Field type implements `IDeepCloneable<itself>` but is user-implemented or from a referenced assembly | `((IDeepCloneable<F>)field).DeepClone()` — interface cast works for explicit and implicit implementations alike; fresh graph at this boundary |
   | `CopyAsIs` | Remaining value types (incl. enums, pointers), and reference types in the compile-time safe catalog | *no code* — the baseline copy already carried the value |
-  | `Extension` | Everything else (plain classes, arrays, `object`, `dynamic`) | `global::DeepCloner.Core.DeepClonerExtensions.DeepClone(field)` (fully-qualified static call, so no instance method can shadow it) |
+  | `Extension` | Everything else (plain classes, arrays, `object`, `dynamic`) | `global::DeepCloner.Core.DeepClonerExtensions.DeepClone(field)` (fully-qualified static call, so no instance method can shadow it; the runtime extension itself honors `IDeepCloneable<T>` implementations — see [deepcloningextensions.md](deepcloningextensions.md)) |
 
   `IsGeneratedCandidateType`
   ([link](../DeepCloner.Core.SourceGenerator/DeepCloneableGenerator.cs#L416))
