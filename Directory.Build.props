@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Build Metadata -->
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
   </PropertyGroup>
   <PropertyGroup>
     <!-- Package Metadata -->
